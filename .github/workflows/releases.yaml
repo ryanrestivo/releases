@@ -2,8 +2,8 @@ name: Get Releases
 
 on:
   workflow_dispatch:
-  #schedule:
-  #  - cron: "0 0 * * *" # every midnight GMT
+  schedule:
+    - cron: "0 0 * * *" # every midnight GMT
 
 jobs:
   releases:
@@ -16,7 +16,7 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@v4
         with:
-          python-version: "3.9"
+          python-version: "3.12"
 
       - name: Cache Python Packages
         uses: actions/cache@v3

@@ -441,6 +441,12 @@ def ingest(output_dir: str = OUTPUTS_DIR, write_prod: bool = INGEST_PROD) -> dic
             continue
         with open(os.path.join(output_dir, name), encoding="utf-8") as fh:
             payload = json.load(fh)
+        # Skip the collection files this same function writes (releases/people/
+        # biodata.json are LISTS of docs) — they live in output_dir alongside the
+        # per-release inputs, so a re-run must not try to read them as inputs.
+        if not isinstance(payload, dict):
+            summary["skipped"] += 1
+            continue
         input_doc = payload if "fullText" in payload else payload.get("input", {})
         extraction = payload.get("extraction")
         if extraction is None:

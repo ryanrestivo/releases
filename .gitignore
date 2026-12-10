@@ -1,0 +1,18 @@
+# --- NYTHiring automation: keep the bulk PII dumps + the secrets-bearing
+# --- notebook OUT of git (this repo is PUBLIC).
+#
+# The three MongoDB dumps (NYTHiring.releases/people/biodata.json, ~145MB)
+# contain real people's biographical data incl. ~3,800 real email addresses,
+# and notebook.py has live credentials hardcoded. None of it belongs in a
+# public repo. The clean, env-driven pipeline (nythiring_pipeline.py) and
+# small SYNTHETIC samples are what get committed.
+automation/NYTHiring.releases.json
+automation/NYTHiring.people.json
+automation/NYTHiring.biodata.json
+automation/notebook.py
+automation/*.local.json
+automation/extraction_inputs/
+automation/extraction_outputs/
+# any stray secret material
+*.secret
+.env

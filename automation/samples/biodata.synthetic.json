@@ -1,0 +1,16 @@
+{
+ "person": "Jordan Rivera",
+ "extracted_by": "agent",
+ "readout": {
+  "undergraduate degree": "BA Communications",
+  "undergraduate college": "Example University",
+  "graduate degree": null,
+  "graduate college": null,
+  "work experience": [
+   {"company": "Example Press", "role": "reporter", "dates": "2018-2023"},
+   {"company": "Example Magazine", "role": "freelance writer", "dates": "2015-2018"}
+  ],
+  "hometown": null,
+  "other info": "SYNTHETIC SAMPLE — the biodata collection stores the per-person extraction readout."
+ }
+}

@@ -12,6 +12,10 @@ jobs:
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v3
+        with:
+          # full history, so the rebase in the push step has the commits it
+          # needs (a shallow checkout can break `git pull --rebase`)
+          fetch-depth: 0
 
       - name: Set up Python
         uses: actions/setup-python@v4
@@ -47,4 +51,10 @@ jobs:
           git add -A
           timestamp=$(date -u)
           git commit -m "Latest data: ${timestamp}" || echo "No changes to commit"
+          # main can move while we scrape (this run takes minutes): a merged PR,
+          # a manual push, or another run landing on the remote. If the remote
+          # is ahead of our checkout, the push is rejected as non-fast-forward
+          # ("fetch first"). Fold any remote commits under our data commit,
+          # then push.
+          git pull --rebase origin main
           git push

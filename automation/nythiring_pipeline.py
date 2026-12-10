@@ -139,6 +139,18 @@ COLLECTIONS = ("releases", "people", "biodata")
 DUMPS = {c: os.path.join(HERE, f"NYTHiring.{c}.json") for c in COLLECTIONS}
 LOCAL_RELEASES_DUMP = DUMPS["releases"]
 
+# The ONE committable artifact of a run: a PII-free manifest of run counts.
+# The bulk dumps above are gitignored (real people's data); this manifest is
+# deliberately NOT — it holds counts and timestamps only, never release text,
+# personal data, or email addresses, so it is safe to commit to the public repo.
+MANIFEST = os.path.join(HERE, "run_manifest.json")
+MANIFEST_NOTE = (
+    "PII-free run trace for the NYTHiring extraction pipeline. Counts and "
+    "timestamps only — no release text, no personal data, no email addresses. "
+    "The bulk dumps (NYTHiring.*.json) are gitignored because they hold real "
+    "people's data; this manifest is the committable record of each run."
+)
+
 CANONICAL_PEOPLE_KEYS = (
     "person", "announced role", "undergraduate degree", "undergraduate college",
     "graduate degree", "graduate college", "work experience",
@@ -535,6 +547,41 @@ def _write_dump(collection: str, docs: list) -> None:
         json.dump(docs, fh, indent=1, ensure_ascii=False)
 
 
+def _write_run_manifest(summary: dict) -> None:
+    """Append a PII-free run record to the committable manifest.
+
+    Counts and timestamps ONLY — never release text, personal data, or email
+    addresses — so this file is safe to commit to the public repo even though
+    the bulk dumps it summarises are not. Called by the incremental sync path.
+    """
+    data: dict = {"note": MANIFEST_NOTE, "runs": [], "last_updated": None}
+    if os.path.exists(MANIFEST):
+        try:
+            with open(MANIFEST, encoding="utf-8") as fh:
+                loaded = json.load(fh)
+            if isinstance(loaded, dict):
+                data = loaded
+        except Exception:
+            pass
+    runs = data.get("runs")
+    if not isinstance(runs, list):
+        runs = []
+    record = {
+        "date": time.strftime("%Y-%m-%d", time.gmtime()),
+        "releases_added": (summary.get("releases") or {}).get("added", 0),
+        "people_added": (summary.get("people") or {}).get("added", 0),
+        "biodata_added": (summary.get("biodata") or {}).get("added", 0),
+        "dump_totals": {c: (summary.get(c) or {}).get("total", 0) for c in COLLECTIONS},
+    }
+    runs.append(record)
+    data["runs"] = runs
+    data["last_updated"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+    with open(MANIFEST, "w", encoding="utf-8") as fh:
+        json.dump(data, fh, indent=1, ensure_ascii=False)
+    print(f"[nythiring] wrote run manifest ({record['releases_added']} releases) "
+          f"to {MANIFEST}")
+
+
 def sync_dumps(from_dir: str = OUTPUTS_DIR, full: bool = False) -> dict:
     """Update the local automation/NYTHiring.*.json dumps after a run.
 
@@ -594,6 +641,8 @@ def sync_dumps(from_dir: str = OUTPUTS_DIR, full: bool = False) -> dict:
                 added += 1
         _write_dump(coll, existing)
         summary[coll] = {"mode": "incremental", "added": added, "total": len(existing)}
+    if not full:
+        _write_run_manifest(summary)
     print(f"[nythiring] sync-dumps ({'full' if full else 'incremental'}): {summary}")
     return summary
 

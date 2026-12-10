@@ -1,0 +1,17 @@
+{
+ "note": "PII-free run trace for the NYTHiring extraction pipeline. Counts and timestamps only — no release text, no personal data, no email addresses. The bulk dumps (NYTHiring.*.json) are gitignored because they hold real people's data; this manifest is the committable record of each run.",
+ "runs": [
+  {
+   "date": "2026-12-10",
+   "releases_added": 66,
+   "people_added": 87,
+   "biodata_added": 84,
+   "dump_totals": {
+    "releases": 3460,
+    "people": 2164,
+    "biodata": 508
+   }
+  }
+ ],
+ "last_updated": "2026-12-10T05:06:24Z"
+}

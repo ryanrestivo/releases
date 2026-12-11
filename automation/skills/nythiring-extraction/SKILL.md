@@ -1,7 +1,7 @@
 ---
 name: nythiring-extraction
 description: Use when extracting NYT hiring releases to NYTHiring data.
-version: 1.1.0
+version: 1.2.0
 author: Ryan Restivo <ryan.restivo@gmail.com>
 license: MIT
 metadata:
@@ -129,7 +129,7 @@ python3 automation/nythiring_pipeline.py prepare   # write extraction inputs
 # ...agent extracts each input -> extraction_outputs/<slug>.json ...
 python3 automation/nythiring_pipeline.py ingest    # normalise + write local docs (add --sync to also merge into the dumps)
 python3 automation/nythiring_pipeline.py sync-dumps # merge new docs into the local dumps
-python3 automation/nythiring_pipeline.py backfill-biodata # rebuild missing agent-format biodata docs from the people dump (idempotent, local-only)
+python3 automation/nythiring_pipeline.py backfill-biodata # rebuild missing/empty agent-format biodata docs from the people dump (idempotent, local-only)
 # prod write (explicit opt-in, needs NYTHiring_VALIDATION):
 NYTHiring_INGEST_PROD=1 NYTHiring_VALIDATION=*** python3 automation/nythiring_pipeline.py ingest
 ```
@@ -139,25 +139,34 @@ a missing/unreadable dump fails loudly instead of reaching a network endpoint.
 The normal flow (new/prepare/ingest/sync-dumps) makes ZERO network calls. The
 CSV default is the repo's `nyt_urls_with_paragraphs_removed_duplicates.csv`.
 
-## Biodata backfill (closing collection gaps)
+## Biodata backfill (closing gaps + repairing empty docs)
 Legacy runs wrote a `people` doc per person-per-release but never the matching
 `biodata` doc, so the biodata collection can hold far fewer people than the
-people collection. `backfill-biodata` repackages the extraction that already
-exists in the people docs into the agent biodata shape — no re-extraction,
-ZERO network calls, no credentials:
+people collection. An earlier manual fill also left some agent-format biodata
+docs EMPTY where the person's bio sat in the people doc under drift keys.
+`backfill-biodata` repackages the extraction that already exists in the people
+docs into the agent biodata shape — no re-extraction, ZERO network calls, no
+credentials:
+- Rebuild target: a person whose agent-format biodata doc is MISSING or EMPTY
+  (`_agent_doc_empty` — a response dict with no role/degree/college/work-exp).
+  Populated agent docs and legacy docs (response a string, or choices-shaped)
+  are never touched.
 - Per person: the people doc with the most populated fields (announced role /
   degrees / colleges / work experience), tie-break by the most recent release
   pubDate. Each people doc is run through `normalize_person_doc` first, so
   legacy docs stored under drift keys (e.g. `name` for person, `work_experience`)
   are visible to the gap computation too.
+- A rebuilt doc REPLACES the empty doc for the same person (one doc per person,
+  no duplicate). People whose people doc has nothing to repackage (no role,
+  degree, college, or work experience) are skipped and left untouched.
 - `is_staff_announcement: true` is grounded, not invented: people docs exist
   only for staff announcements (the extraction contract emits [] otherwise) and
   every people doc that carries the key has it true.
 - Empty strings become null (the contract's "or null"); work-experience `dates`
   survive only where the people doc kept them.
-- Idempotent (a re-run finds no gaps + leaves the dump untouched); backs the
-  dump up (`NYTHiring.biodata.json.bak-<ts>`, gitignored) before writing;
-  appends a PII-free note record to run_manifest.json.
+- Idempotent (a re-run finds nothing to rebuild + leaves the dump byte-identical);
+  backs the dump up (`NYTHiring.biodata.json.bak-<ts>`, gitignored) before
+  writing; appends a PII-free note record to run_manifest.json.
 - Caveat: the drift-resilient gap computation can surface NON-PERSON names that
   leaked into the person field (e.g. the form label "Other (if applicable)"
   stored under `name`). Those are pre-existing data-quality issues in the people

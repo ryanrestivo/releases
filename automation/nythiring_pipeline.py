@@ -659,9 +659,31 @@ def sync_dumps(from_dir: str = OUTPUTS_DIR, full: bool = False) -> dict:
 # --------------------------------------------------------------------------- #
 # Maintenance: backfill the biodata gaps (legacy runs wrote people, not biodata)
 # --------------------------------------------------------------------------- #
+def _agent_doc_empty(doc: dict) -> bool:
+    """True if this agent-format biodata doc's response carries no bio content.
+
+    An earlier fill left these empty for people whose people-docs held the bio
+    under drift keys; backfill-biodata now REPAIRS them instead of skipping
+    anyone who already holds a (empty) biodata doc. Legacy docs (response a
+    string, or choices-shaped) are not agent-format and carry their own
+    content, so they return False — left alone.
+    """
+    resp = doc.get("response")
+    if not isinstance(resp, dict):
+        return False
+    for k in ("announced role", "undergraduate degree", "undergraduate college",
+              "graduate degree", "graduate college"):
+        if str(resp.get(k) or "").strip():
+            return False
+    we = resp.get("work experience")
+    if isinstance(we, list) and we:
+        return False
+    return True
+
+
 def build_biodata_backfill(people_docs: list, biodata_docs: list, release_dates: dict | None = None) -> list[dict]:
-    """The agent-format biodata docs MISSING from biodata_docs, rebuilt from
-    the extractions the people docs already carry.
+    """The agent-format biodata docs MISSING or EMPTY in biodata_docs, rebuilt
+    from the extractions the people docs already carry.
 
     Legacy runs wrote a people doc per person-per-release but never the
     matching biodata doc, so the biodata collection can hold far fewer people
@@ -681,7 +703,11 @@ def build_biodata_backfill(people_docs: list, biodata_docs: list, release_dates:
     doc that carries the key has it true.
     """
     release_dates = release_dates or {}
-    have = {str(d.get("person") or "").strip() for d in biodata_docs if isinstance(d, dict)}
+    # A person whose biodata doc is missing OR empty both need a rebuild; only
+    # a populated agent doc (or a legacy doc, which carries its own content)
+    # counts as "already done".
+    have = {str(d.get("person") or "").strip() for d in biodata_docs
+            if isinstance(d, dict) and not _agent_doc_empty(d)}
     by_person: dict[str, list] = {}
     for d in people_docs:
         if not isinstance(d, dict):
@@ -709,6 +735,8 @@ def build_biodata_backfill(people_docs: list, biodata_docs: list, release_dates:
     out = []
     for name in sorted(by_person):
         doc = pick(by_person[name])
+        if populated(doc) == 0:
+            continue  # nothing to repackage — leave any existing doc untouched
         work = []
         for entry in doc.get("work experience") or []:
             if isinstance(entry, dict):
@@ -739,12 +767,13 @@ def build_biodata_backfill(people_docs: list, biodata_docs: list, release_dates:
 
 def backfill_biodata() -> dict:
     """Close the biodata gaps in the LOCAL dumps: rebuild the agent-format
-    biodata docs missing for people who have people docs but no biodata record.
+    biodata docs missing — or left empty — for people whose people docs carry
+    the extraction.
 
-    Idempotent (a re-run finds no gaps and leaves the dump untouched), backs
-    the dump up before writing (NYTHiring.biodata.json.bak-<ts>, gitignored),
-    and appends a PII-free note record to run_manifest.json. Local-only: ZERO
-    network calls, no credentials.
+    Idempotent (a re-run finds nothing to rebuild and leaves the dump
+    untouched), backs the dump up before writing
+    (NYTHiring.biodata.json.bak-<ts>, gitignored), and appends a PII-free note
+    record to run_manifest.json. Local-only: ZERO network calls, no credentials.
     """
     people_docs = _read_dump("people")
     biodata_docs = _read_dump("biodata")
@@ -764,18 +793,24 @@ def backfill_biodata() -> dict:
         backup = f"{src}.bak-{int(time.time())}"
         shutil.copy2(src, backup)
         print(f"[nythiring] backed up biodata dump to {backup}")
-    _write_dump("biodata", biodata_docs + new_docs)
+    # A rebuilt doc REPLACES the empty doc for the same person (one doc per
+    # person) instead of appending a duplicate; people with a populated or
+    # legacy doc are never in new_docs, so they survive untouched.
+    rebuilt = {d["person"] for d in new_docs}
+    kept = [d for d in biodata_docs
+            if str(d.get("person") or "").strip() not in rebuilt]
+    _write_dump("biodata", kept + new_docs)
     summary = {
         "releases": {"added": 0, "total": len(release_docs)},
         "people": {"added": 0, "total": len(people_docs)},
-        "biodata": {"added": len(new_docs), "total": len(biodata_docs) + len(new_docs)},
+        "biodata": {"added": len(new_docs), "total": len(kept) + len(new_docs)},
         "note": ("biodata backfill — agent-format docs rebuilt from the existing "
-                 "people-doc extractions for people missing a biodata record "
-                 "(no new releases, zero network calls)"),
+                 "people-doc extractions for people missing or holding an empty "
+                 "biodata record (no new releases, zero network calls)"),
     }
     _write_run_manifest(summary)
-    print(f"[nythiring] backfill-biodata: added {len(new_docs)} biodata docs "
-          f"(dump total {len(biodata_docs) + len(new_docs)})")
+    print(f"[nythiring] backfill-biodata: rebuilt {len(new_docs)} biodata docs "
+          f"(dump total {len(kept) + len(new_docs)})")
     return summary
 
 

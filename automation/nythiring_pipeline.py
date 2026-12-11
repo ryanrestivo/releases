@@ -110,6 +110,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import shutil
 import sys
 import time
 import urllib.parse
@@ -579,6 +580,8 @@ def _write_run_manifest(summary: dict) -> None:
         "biodata_added": (summary.get("biodata") or {}).get("added", 0),
         "dump_totals": {c: (summary.get(c) or {}).get("total", 0) for c in COLLECTIONS},
     }
+    if summary.get("note"):
+        record["note"] = summary["note"]
     runs.append(record)
     data["runs"] = runs
     data["last_updated"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
@@ -654,6 +657,129 @@ def sync_dumps(from_dir: str = OUTPUTS_DIR, full: bool = False) -> dict:
 
 
 # --------------------------------------------------------------------------- #
+# Maintenance: backfill the biodata gaps (legacy runs wrote people, not biodata)
+# --------------------------------------------------------------------------- #
+def build_biodata_backfill(people_docs: list, biodata_docs: list, release_dates: dict | None = None) -> list[dict]:
+    """The agent-format biodata docs MISSING from biodata_docs, rebuilt from
+    the extractions the people docs already carry.
+
+    Legacy runs wrote a people doc per person-per-release but never the
+    matching biodata doc, so the biodata collection can hold far fewer people
+    than the people collection. The extraction for those people already exists
+    (normalised) in their people docs, so this repackages it into the agent
+    biodata shape — no re-extraction, ZERO network calls, no credentials.
+
+    Per person: the people doc with the most populated fields (announced role /
+    degrees / colleges / work experience), tie-break by the most recent release
+    pubDate (release_dates maps release url -> pubDate). Each people doc is run
+    through normalize_person_doc first, so legacy docs stored under drift keys
+    (e.g. "name" for person) are visible to the gap computation too. Empty
+    strings become null (the contract's "or null"); work-experience "dates"
+    survive only where the people doc kept them. is_staff_announcement is set
+    true — grounded, not invented: people docs exist only for staff
+    announcements (the extraction contract emits [] otherwise) and every people
+    doc that carries the key has it true.
+    """
+    release_dates = release_dates or {}
+    have = {str(d.get("person") or "").strip() for d in biodata_docs if isinstance(d, dict)}
+    by_person: dict[str, list] = {}
+    for d in people_docs:
+        if not isinstance(d, dict):
+            continue
+        doc, _ = normalize_person_doc(d)
+        name = str(doc.get("person") or "").strip()
+        if name and name not in have:
+            by_person.setdefault(name, []).append(doc)
+
+    def populated(doc: dict) -> int:
+        n = sum(1 for k in CANONICAL_PEOPLE_KEYS[1:6] if str(doc.get(k) or "").strip())
+        we = doc.get("work experience")
+        if isinstance(we, list) and we:
+            n += 1
+        return n
+
+    def pick(docs: list) -> dict:
+        return max(docs, key=lambda d: (populated(d), release_dates.get(str(d.get("release") or "").rstrip("/"), "")))
+
+    def field(doc: dict, key: str):
+        v = str(doc.get(key) or "").strip()
+        return v or None
+
+    generated_at = time.strftime("%Y-%m-%dT%H:%M:%S%z")
+    out = []
+    for name in sorted(by_person):
+        doc = pick(by_person[name])
+        work = []
+        for entry in doc.get("work experience") or []:
+            if isinstance(entry, dict):
+                item = {"company": entry.get("company"), "role": entry.get("role")}
+                if "dates" in entry:
+                    item["dates"] = entry.get("dates")
+                work.append(item)
+            else:
+                work.append(entry)  # never drop data
+        out.append({
+            "person": name,
+            "response": {
+                "person": name,
+                "announced role": field(doc, "announced role"),
+                "undergraduate degree": field(doc, "undergraduate degree"),
+                "undergraduate college": field(doc, "undergraduate college"),
+                "graduate degree": field(doc, "graduate degree"),
+                "graduate college": field(doc, "graduate college"),
+                "work experience": work,
+                "is_staff_announcement": True,
+            },
+            "source_release": doc.get("release"),
+            "extracted_by": "agent",
+            "generated_at": generated_at,
+        })
+    return out
+
+
+def backfill_biodata() -> dict:
+    """Close the biodata gaps in the LOCAL dumps: rebuild the agent-format
+    biodata docs missing for people who have people docs but no biodata record.
+
+    Idempotent (a re-run finds no gaps and leaves the dump untouched), backs
+    the dump up before writing (NYTHiring.biodata.json.bak-<ts>, gitignored),
+    and appends a PII-free note record to run_manifest.json. Local-only: ZERO
+    network calls, no credentials.
+    """
+    people_docs = _read_dump("people")
+    biodata_docs = _read_dump("biodata")
+    release_docs = _read_dump("releases")
+    release_dates: dict = {}
+    for d in release_docs:
+        if isinstance(d, dict) and d.get("release"):
+            release_dates[str(d["release"]).rstrip("/")] = d.get("pubDate") or ""
+    new_docs = build_biodata_backfill(people_docs, biodata_docs, release_dates)
+    if not new_docs:
+        have = len({_dump_key("biodata", d) for d in biodata_docs if isinstance(d, dict)})
+        print(f"[nythiring] backfill-biodata: no gaps — {have} people already have "
+              f"biodata docs; dump untouched")
+        return {"added": 0, "total": len(biodata_docs), "gaps": 0}
+    src = DUMPS["biodata"]
+    if os.path.exists(src):
+        backup = f"{src}.bak-{int(time.time())}"
+        shutil.copy2(src, backup)
+        print(f"[nythiring] backed up biodata dump to {backup}")
+    _write_dump("biodata", biodata_docs + new_docs)
+    summary = {
+        "releases": {"added": 0, "total": len(release_docs)},
+        "people": {"added": 0, "total": len(people_docs)},
+        "biodata": {"added": len(new_docs), "total": len(biodata_docs) + len(new_docs)},
+        "note": ("biodata backfill — agent-format docs rebuilt from the existing "
+                 "people-doc extractions for people missing a biodata record "
+                 "(no new releases, zero network calls)"),
+    }
+    _write_run_manifest(summary)
+    print(f"[nythiring] backfill-biodata: added {len(new_docs)} biodata docs "
+          f"(dump total {len(biodata_docs) + len(new_docs)})")
+    return summary
+
+
+# --------------------------------------------------------------------------- #
 # CLI
 # --------------------------------------------------------------------------- #
 def main(argv: list[str]) -> int:
@@ -679,7 +805,10 @@ def main(argv: list[str]) -> int:
     if cmd == "sync-dumps":
         sync_dumps(full="--full" in argv[2:])
         return 0
-    print(f"usage: {argv[0]} [new|prepare|ingest[--sync]|sync-dumps[--full]]", file=sys.stderr)
+    if cmd == "backfill-biodata":
+        backfill_biodata()
+        return 0
+    print(f"usage: {argv[0]} [new|prepare|ingest[--sync]|sync-dumps[--full]|backfill-biodata]", file=sys.stderr)
     return 2
 
 

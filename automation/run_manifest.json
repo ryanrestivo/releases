@@ -77,7 +77,19 @@
     "people": 2215,
     "biodata": 555
    }
+  },
+  {
+   "date": "2026-12-11",
+   "releases_added": 0,
+   "people_added": 0,
+   "biodata_added": 2,
+   "dump_totals": {
+    "releases": 3522,
+    "people": 2215,
+    "biodata": 1701
+   },
+   "note": "biodata backfill — agent-format docs rebuilt from the existing people-doc extractions for people missing a biodata record (no new releases, zero network calls)"
   }
  ],
- "last_updated": "2026-12-10T06:23:51Z"
+ "last_updated": "2026-12-11T21:14:43Z"
 }

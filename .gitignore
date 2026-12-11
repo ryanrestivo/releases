@@ -11,6 +11,9 @@ automation/NYTHiring.people.json
 automation/NYTHiring.biodata.json
 # derived non-hiring announcements JSON (secret; same treatment as the dumps)
 automation/NYTHiring.announcements.json
+# backup files the pipeline creates next to the dumps (real PII — never commit)
+automation/NYTHiring.*.json.bak-*
+automation/NYTHiring.*.json.corrupt-*
 automation/notebook.py
 automation/*.local.json
 automation/extraction_inputs/

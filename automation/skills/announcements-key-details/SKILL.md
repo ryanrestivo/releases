@@ -1,7 +1,7 @@
 ---
 name: announcements-key-details
 description: Use when extracting key details from announcements.
-version: 1.0.0
+version: 1.1.0
 author: Ryan Restivo <ryan.restivo@gmail.com>
 license: MIT
 metadata:
@@ -15,11 +15,12 @@ metadata:
 ## When to Use
 Use when Ryan asks to enrich the non-hiring announcements JSON
 (`NYTHiring.announcements.json`) with per-announcement key details — what
-the NYT is announcing, when, the cost, the products involved, and the
-people and organizations behind it. This is the enrichment step that sits
-on top of the `announcements-extraction` skill (which builds and
-categorizes the announcements themselves). The enrichment is added IN
-PLACE to that same JSON as a `key_details` object per record.
+the NYT is announcing, when, the cost, the products involved, the people
+and organizations behind it, and (since v1.1) the running `themes` and the
+notable `quotes`. This is the enrichment step that sits on top of the
+`announcements-extraction` skill (which builds and categorizes the
+announcements themselves). The enrichment is added IN PLACE to that same
+JSON as a `key_details` object per record.
 
 Repo: `/Users/ryanrestivo/Sites/releases` (PUBLIC).
 
@@ -61,26 +62,72 @@ So, per release:
 - `money`: every `$X million|billion|thousand` in the body as an int
   (`$330 million` -> `330000000`). For an acquisition this is the purchase
   price; elsewhere it may be a non-cost figure — read it in context.
+- `themes` (v1.1): a small list of topic labels for what the announcement
+  is about. Agent-curated for releases about a specific person;
+  programmatic (field-derived + light content signals) for the rest.
+- `quotes` (v1.1): the notable quoted statements, resolved to VERBATIM
+  text from the clean body. Agent-curated for releases about a specific
+  person; regex-extracted for the rest. An announcement with no quoted
+  span honestly gets `quotes: []` — never invent one.
+
+## The two enrichment passes
+### Pass 1 — agent curation (releases about a specific person)
+When a set of releases is about one person (e.g. a publisher's speeches,
+awards, or statements), read each clean body and curate by hand:
+1. Identify the running `themes` — what he/she is talking about across the
+   set (e.g. independence, press freedom, A.I.-and-reporting).
+2. Select the notable `quotes` — the interesting statements.
+3. Resolve each selected quote to VERBATIM text, in this order:
+   a. a quoted span that contains (or is contained in) the selection;
+   b. else the full sentence in the clean body containing a distinctive
+      prefix of the selection;
+   c. else — for a multi-sentence selection that appears verbatim in the
+      cleaned body — the selection as-is.
+   A selection that survives none of the three is UNRESOLVED: report it,
+   do not silently ship paraphrase. NOTE: several releases store their
+   quotes as HTML entities (`&#8220;`/`&#8221;`) — `html.unescape` the body
+   before matching, or the spans will not be found.
+### Pass 2 — programmatic (everything else)
+- `themes`: derived from `announcement_type` + `topic` + `products` + a
+  short list of content signals detected in the body. Field-informed,
+  BEST-EFFORT — not a language-model read.
+- `quotes`: the quoted-span regex over the clean body (boilerplate cut +
+  email redaction as above). Many acquisitions / short company updates
+  carry no quoted span at all; `quotes: []` is the honest result.
+
+## Correcting `announcement_type` mislabels
+The programmatic `announcement_type` keyword pass can misfire: incidental
+words in the body led several award / speech releases to be labelled
+`lawsuit` or `acquisition` in the first build. Whenever an agent pass
+revisits a record, re-check `announcement_type` against the actual content,
+correct obvious mislabels, and flag every correction. (Four were corrected
+in the 396-record build; the corrections are reversible from the dump.)
 
 ## Procedure
 1. Load the announcements JSON + the releases dump; map each announcement
    to its dump doc by normalized URL (strip the trailing `/`).
 2. For each announcement: strip boilerplate + redact emails (above), then
-   extract the five fields from the clean body.
+   extract the fields from the clean body.
 3. Add `key_details` to the record; leave every existing field intact.
 4. GATE the write on verification, and only write when all pass:
    - the email regex matches NOTHING anywhere in the output;
-   - every record has exactly the five-field `key_details` schema;
-   - no extracted person/org string contains `[` or `@`.
+   - every record carries the full `key_details` schema (announcement_type,
+     products, people, organizations, money, themes, quotes);
+   - no extracted person/org string contains `[` or `@`;
+   - every agent-curated quote resolved verbatim (or is reported as
+     unresolved — never shipped as paraphrase).
 
 ## Honesty / limits (state these when reporting)
 - `people` and `organizations` are BEST-EFFORT regex heuristics, not a
-  language-model read. Partial coverage by design (in the 386-record
-  build: ~a quarter name a titled/quoted person; most name an org; fewer
-  still carry a product or a dollar figure). Never present them as
+  language-model read. Partial coverage by design. Never present them as
   exhaustive or authoritative.
 - `products` = brands mentioned, not a ranked key product.
 - `money` = dollar figures present, not always a "cost."
+- `themes` / `quotes` in Pass 2 are programmatic best-effort; only the
+  Pass 1 (agent-curated) records carry a hand read. In the 396-record
+  build, 18 releases about one person were agent-curated and the other 378
+  were programmatic; 265 of those 378 carry at least one quote and 113
+  honestly have no quoted span.
 - For an exhaustive, high-precision people/stakeholder read, an agent pass
   over the clean bodies is the upgrade path (heavier; do it in batches).
 

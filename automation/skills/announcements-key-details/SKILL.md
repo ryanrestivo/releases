@@ -1,7 +1,7 @@
 ---
 name: announcements-key-details
 description: Use when extracting key details from announcements.
-version: 1.1.0
+version: 1.2.0
 author: Ryan Restivo <ryan.restivo@gmail.com>
 license: MIT
 metadata:
@@ -17,7 +17,8 @@ Use when Ryan asks to enrich the non-hiring announcements JSON
 (`NYTHiring.announcements.json`) with per-announcement key details — what
 the NYT is announcing, when, the cost, the products involved, the people
 and organizations behind it, and (since v1.1) the running `themes` and the
-notable `quotes`. This is the enrichment step that sits on top of the
+notable `quotes`, and (since v1.2) the awards data on award-category
+records. This is the enrichment step that sits on top of the
 `announcements-extraction` skill (which builds and categorizes the
 announcements themselves). The enrichment is added IN PLACE to that same
 JSON as a `key_details` object per record.
@@ -102,6 +103,41 @@ words in the body led several award / speech releases to be labelled
 revisits a record, re-check `announcement_type` against the actual content,
 correct obvious mislabels, and flag every correction. (Four were corrected
 in the 396-record build; the corrections are reversible from the dump.)
+
+## Awards data (v1.2) — award-category records
+Since v1.2, every `category: award` record also carries three TOP-LEVEL
+fields for the awards the release says were won. Read each award release's
+clean body (boilerplate cut as above) and extract the award content ONLY —
+JSON-serializable, no PII:
+- `total_awards` — int. The release's own stated total when it gives one
+  (even a bulk count like "377 awards"); otherwise the count of named wins;
+  `null` when it says "multiple" with no total; `0` when it announces ONLY
+  nominations / finalists (a nomination is not a win).
+- `award_type` — the awarding program as the release names it ("Emmys",
+  "Pulitzer Prize", "Gerald Loeb Awards", "George Polk Awards",
+  "Overseas Press Club", ...). `null` when the release spans several
+  programs with no single primary, or announces no award at all (a
+  product/premiere announcement that merely mentions awards as background).
+- `awards` — list of `{award_type, award_name}` items. EACH item carries
+  its OWN `award_type` (one release can span programs — an Emmy release
+  mixing "News and Documentary Emmy Awards" + "Sports Emmy"); `award_name`
+  is the specific category/honor as named. When the release states a total
+  but does not name every winner, the list may be shorter than
+  `total_awards` — add ONE placeholder item noting the count ("Salute to
+  Excellence Award (4, recipients not named in release)"). Never invent a
+  name.
+
+Rules learned building it (291-record pass):
+- Nominations / finalists / honorable mentions / citations are NOT wins.
+- Returned/rescinded awards stay in the data with a "[returned ...]" note
+  in award_name — the release announces the win; the update is part of it.
+- Year-in-review / ceremony transcripts count the totals the speech itself
+  states, per program; they are the only records where total_awards can run
+  into the hundreds.
+- Per-person "Pulitzer Prize Remarks from <name>" transcripts: map each to
+  the year's actual win(s); generic "Pulitzer Prize" when the speech does
+  not name a category.
+- The announcements JSON stays the same gitignored secret — never commit it.
 
 ## Procedure
 1. Load the announcements JSON + the releases dump; map each announcement

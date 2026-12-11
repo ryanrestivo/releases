@@ -9,6 +9,8 @@
 automation/NYTHiring.releases.json
 automation/NYTHiring.people.json
 automation/NYTHiring.biodata.json
+# derived non-hiring announcements JSON (secret; same treatment as the dumps)
+automation/NYTHiring.announcements.json
 automation/notebook.py
 automation/*.local.json
 automation/extraction_inputs/

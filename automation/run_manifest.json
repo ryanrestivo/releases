@@ -1,0 +1,107 @@
+{
+ "note": "PII-free run trace for the NYTHiring extraction pipeline. Counts and timestamps only — no release text, no personal data, no email addresses. The bulk dumps (NYTHiring.*.json) are gitignored because they hold real people's data; this manifest is the committable record of each run.",
+ "runs": [
+  {
+   "date": "2026-12-10",
+   "releases_added": 66,
+   "people_added": 87,
+   "biodata_added": 84,
+   "dump_totals": {
+    "releases": 3460,
+    "people": 2164,
+    "biodata": 508
+   }
+  },
+  {
+   "date": "2026-12-10",
+   "releases_added": 12,
+   "people_added": 14,
+   "biodata_added": 12,
+   "dump_totals": {
+    "releases": 3472,
+    "people": 2178,
+    "biodata": 520
+   }
+  },
+  {
+   "date": "2026-12-10",
+   "releases_added": 12,
+   "people_added": 7,
+   "biodata_added": 7,
+   "dump_totals": {
+    "releases": 3484,
+    "people": 2185,
+    "biodata": 527
+   }
+  },
+  {
+   "date": "2026-12-10",
+   "releases_added": 12,
+   "people_added": 17,
+   "biodata_added": 16,
+   "dump_totals": {
+    "releases": 3496,
+    "people": 2202,
+    "biodata": 543
+   }
+  },
+  {
+   "date": "2026-12-10",
+   "releases_added": 12,
+   "people_added": 4,
+   "biodata_added": 3,
+   "dump_totals": {
+    "releases": 3508,
+    "people": 2206,
+    "biodata": 546
+   }
+  },
+  {
+   "date": "2026-12-10",
+   "releases_added": 12,
+   "people_added": 7,
+   "biodata_added": 7,
+   "dump_totals": {
+    "releases": 3520,
+    "people": 2213,
+    "biodata": 553
+   }
+  },
+  {
+   "date": "2026-12-10",
+   "releases_added": 2,
+   "people_added": 2,
+   "biodata_added": 2,
+   "dump_totals": {
+    "releases": 3522,
+    "people": 2215,
+    "biodata": 555
+   }
+  },
+  {
+   "date": "2026-12-11",
+   "releases_added": 0,
+   "people_added": 0,
+   "biodata_added": 2,
+   "dump_totals": {
+    "releases": 3522,
+    "people": 2215,
+    "biodata": 1701
+   },
+   "note": "biodata backfill — agent-format docs rebuilt from the existing people-doc extractions for people missing a biodata record (no new releases, zero network calls)"
+  },
+  {
+   "date": "2026-12-11",
+   "releases_added": 0,
+   "people_added": 0,
+   "biodata_added": 20,
+   "dump_totals": {
+    "releases": 3522,
+    "people": 2214,
+    "biodata": 1700
+   },
+   "note": "biodata backfill — agent-format docs rebuilt from the existing people-doc extractions for people missing or holding an empty biodata record (no new releases, zero network calls)"
+  }
+ ],
+ "last_updated": "2026-12-11T23:40:51Z"
+}

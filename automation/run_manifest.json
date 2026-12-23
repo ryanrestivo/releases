@@ -112,7 +112,18 @@
     "people": 2215,
     "biodata": 1700
    }
+  },
+  {
+   "date": "2026-12-23",
+   "releases_added": 20,
+   "people_added": 20,
+   "biodata_added": 15,
+   "dump_totals": {
+    "releases": 3545,
+    "people": 2235,
+    "biodata": 1715
+   }
   }
  ],
- "last_updated": "2026-12-15T03:45:47Z"
+ "last_updated": "2026-12-23T05:51:10Z"
 }

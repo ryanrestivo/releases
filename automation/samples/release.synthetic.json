@@ -1,0 +1,23 @@
+{
+ "release": "https://www.nytco.com/press/example-announcement/",
+ "title": "Example Newsroom Appoints a New Editor",
+ "pubDate": "2026-12-01T14:00:00+00:00",
+ "modDate": "2026-12-01T14:05:00+00:00",
+ "releaseText": "SYNTHETIC SAMPLE — Jordan Rivera joins the newsroom as a deputy editor, having previously worked at Example Press and freelanced for Example Magazine. Rivera studied communications at Example University.",
+ "extraction": [
+  {
+   "person": "Jordan Rivera",
+   "announced role": "deputy editor",
+   "undergraduate degree": "BA Communications",
+   "undergraduate college": "Example University",
+   "graduate degree": null,
+   "graduate college": null,
+   "work experience": [
+    {"company": "Example Press", "role": "reporter", "dates": "2018-2023"},
+    {"company": "Example Magazine", "role": "freelance writer", "dates": "2015-2018"}
+   ],
+   "is_staff_announcement": true
+  }
+ ],
+ "extracted_by": "agent"
+}

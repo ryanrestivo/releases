@@ -1,0 +1,16 @@
+{
+ "_comment": "The SAME person as people.synthetic.json, but with the schema drift the LLM actually emitted in the live collection (underscore variants + malformed comma keys). normalize_person_doc() maps every one of these back to the canonical keys and preserves unknown keys untouched.",
+ "release": "https://www.nytco.com/press/example-announcement/",
+ "name": "Jordan Rivera",
+ "announced_role": "deputy editor",
+ "ann,ounced role": "deputy editor",
+ "undergraduate_degree": "BA Communications",
+ "undergraduate college": "Example University",
+ "graduate_degree": null,
+ "graduate t college": null,
+ "work_experience": [
+  {"organization": "Example Press", "role": "reporter", "dates": "2018-2023"},
+  "Freelance writer at Example Magazine"
+ ],
+ "some_unknown_key": "preserved-untouched"
+}

@@ -5,17 +5,19 @@ NYTHiring people dump.
 WHAT THIS DOES
     Reads automation/NYTHiring.people.json — one doc per (release, person),
     carrying each announced hire's undergraduate college, graduate college and
-    work experience — and writes THREE AGGREGATE csvs:
+    work experience — and writes FOUR AGGREGATE csvs:
 
-        analysis/nyt_hiring_undergrad_colleges.csv   college, count
-        analysis/nyt_hiring_grad_colleges.csv        college, count
-        analysis/nyt_hiring_prior_employers.csv      employer, count
+        analysis/nyt_hiring_undergrad_colleges.csv    college, count
+        analysis/nyt_hiring_grad_colleges.csv         college, count
+        analysis/nyt_hiring_prior_employers.csv       employer, count
+        analysis/nyt_hiring_past_employer_timing.csv  year, count
 
-    Each row is a COUNT OF PEOPLE (de-duplicated per person), never a person.
-    This repo is PUBLIC and the dump carries real journalists' PII (names,
-    ~3,800 email addresses, colleges, hometowns). Only group-level aggregates
-    are ever written to a committed file — the same class of number Nieman
-    Lab published. The raw dump stays gitignored.
+    Each row is a COUNT OF PEOPLE (de-duplicated per person) or a COUNT OF
+    PAST-EMPLOYMENT-YEARS — never a person. This repo is PUBLIC and the dump
+    carries real journalists' PII (names, ~3,800 email addresses, colleges,
+    hometowns). Only group-level aggregates are ever written to a committed
+    file — the same class of number Nieman Lab published. The raw dump stays
+    gitignored; the cleaned per-person rows are never written to disk.
 
 DE-DUPLICATION
     People docs are per (release, person), so a hire announced in two releases
@@ -25,20 +27,40 @@ DE-DUPLICATION
     pipeline's backfill-biodata. Name-key imperfection (same-name people,
     spelling drift) is a known, documented limitation.
 
-NORMALISATION (documented, conservative)
+DATA CLEANING (deepened in 122526-bio-data-deep-analysis)
     * Keys: the dump's known drift variants are folded to canonical fields
       (undergraduate college / undergraduate_college, graduate college /
       "graduate t college" / graduate_college, work experience /
       work_experience, person / name).
-    * College strings: trimmed + internal whitespace collapsed. Placeholder
-      values ("Not specified", "N/A", "None", "null", "") are EXCLUDED from
-      the school csvs (they are not schools); the excluded count is reported.
+    * Institution names: a documented, conservative, EXACT-MATCH
+      canonicalisation map folds the unambiguous spelling variants that would
+      otherwise split one institution's importance across several rows:
+        - "Columbia" / "Columbia Journalism School" / "Columbia University
+          Graduate School of Journalism" / "Columbia University (Graduate
+          School of Journalism)"  ->  "Columbia University" (the journalism
+          school is part of the university; in a NYT-hires context a bare
+          "Columbia" is that university).
+        - "Oxford University"  ->  "University of Oxford".
+      Exact-match + case-insensitive ONLY — a "Columbia College Chicago" or
+      any other institution is NOT folded. Near-duplicate EMPLOYERS
+      (Bloomberg / Bloomberg News, BuzzFeed / BuzzFeed News) are deliberately
+      NOT merged: that is a corporate-structure judgment, named for Ryan, not
+      forced here.
+    * Placeholders ("Not specified", "N/A", "None", "null", "") are EXCLUDED
+      from the school csvs (they are not schools); the excluded count is
+      reported.
     * Employers: trimmed; a company whose name contains "New York Times"
       (case-insensitive) is NYT-internal experience and is EXCLUDED from the
       prior-employers csv (it is the current employer, not a "past outlet");
-      the excluded count is reported. Near-duplicate outlets that are NOT
-      merged (kept honest as-is): Bloomberg / Bloomberg News,
-      BuzzFeed / BuzzFeed News.
+      the excluded count is reported.
+
+PAST-EMPLOYER TIMING ("when the past employers are important")
+    The work-experience date fields are messy (word-based ranges, "Not
+    specified"); only ~13% of rows yield a 4-digit year. For the non-NYT
+    (past-employer) rows that DO yield a year, each distinct year mentioned is
+    counted, giving the temporal distribution of past-employer stints. The
+    coverage is low and is reported honestly — a best-effort signal, not a
+    complete one. Interpretation is documented in the PR; Ryan can redirect.
 
 NO network, NO credentials, stdlib only.
 
@@ -65,6 +87,22 @@ UG_COLLEGE_KEYS = ("undergraduate college", "undergraduate_college")
 GR_COLLEGE_KEYS = ("graduate college", "graduate t college", "graduate_college")
 WE_KEYS = ("work experience", "work_experience")
 PERSON_KEYS = ("person", "name")
+
+# Work-experience fields that may carry a date / year.
+WE_DATE_KEYS = ("dates", "duration", "year", "years", "start_date",
+                "end_date", "start_year", "end_year", "date", "timeframe",
+                "period")
+
+# Documented, conservative institution canonicalisation. EXACT-MATCH,
+# case-insensitive; everything else is kept as-is (trimmed). See the module
+# docstring for why these and not the employer near-duplicates.
+SCHOOL_CANON = {
+    "columbia": "Columbia University",
+    "columbia journalism school": "Columbia University",
+    "columbia university graduate school of journalism": "Columbia University",
+    "columbia university (graduate school of journalism)": "Columbia University",
+    "oxford university": "University of Oxford",
+}
 
 
 def _first(d, keys):
@@ -93,8 +131,23 @@ def _clean_college(v):
     return s
 
 
+def _canon_school(v):
+    """Canonicalise a cleaned college string via the documented map."""
+    if not v:
+        return ""
+    return SCHOOL_CANON.get(v.casefold(), v)
+
+
 def _is_nyt_internal(company):
     return "new york times" in str(company).casefold()
+
+
+def _years_in(row):
+    """Distinct 4-digit years mentioned in a work-experience row's date
+    fields (best-effort; the fields are messy and often carry none)."""
+    blob = " ".join(str(row.get(k)) for k in WE_DATE_KEYS
+                    if row.get(k) not in (None, ""))
+    return set(re.findall(r"\b(19\d{2}|20\d{2})\b", blob))
 
 
 def _populated_score(d):
@@ -146,12 +199,15 @@ def main():
     ug = Counter()
     gr = Counter()
     emp = Counter()
+    timing = Counter()
     ug_excluded = gr_excluded = emp_nyt_excluded = 0
     people_with_ug = people_with_gr = people_with_emp = 0
+    past_emp_rows = 0      # non-NYT work-experience rows with a company
+    past_rows_with_year = 0  # of those, how many yielded >=1 year
 
     for d in people:
-        u = _clean_college(_first(d, UG_COLLEGE_KEYS))
-        g = _clean_college(_first(d, GR_COLLEGE_KEYS))
+        u = _canon_school(_clean_college(_first(d, UG_COLLEGE_KEYS)))
+        g = _canon_school(_clean_college(_first(d, GR_COLLEGE_KEYS)))
         if u:
             ug[u] += 1
             people_with_ug += 1
@@ -180,23 +236,38 @@ def main():
                     continue
                 emp[cs] += 1
                 seen_company = True
+                past_emp_rows += 1
+                ys = _years_in(w)
+                if ys:
+                    past_rows_with_year += 1
+                    for y in ys:
+                        timing[y] += 1
             if seen_company:
                 people_with_emp += 1
 
     os.makedirs(out_dir, exist_ok=True)
 
-    def write_csv(name, counter):
+    def write_csv(name, header, rows):
         path = os.path.join(out_dir, name)
         with open(path, "w", newline="") as f:
             wtr = csv.writer(f)
-            wtr.writerow(["name", "count"])
-            for k, v in sorted(counter.items(), key=lambda kv: (-kv[1], kv[0])):
-                wtr.writerow([k, v])
+            wtr.writerow(header)
+            for r in rows:
+                wtr.writerow(r)
         return path
 
-    p1 = write_csv("nyt_hiring_undergrad_colleges.csv", ug)
-    p2 = write_csv("nyt_hiring_grad_colleges.csv", gr)
-    p3 = write_csv("nyt_hiring_prior_employers.csv", emp)
+    def by_count(counter):
+        return [[k, v] for k, v in
+                sorted(counter.items(), key=lambda kv: (-kv[1], kv[0]))]
+
+    p1 = write_csv("nyt_hiring_undergrad_colleges.csv", ["name", "count"],
+                   by_count(ug))
+    p2 = write_csv("nyt_hiring_grad_colleges.csv", ["name", "count"],
+                   by_count(gr))
+    p3 = write_csv("nyt_hiring_prior_employers.csv", ["name", "count"],
+                   by_count(emp))
+    p4 = write_csv("nyt_hiring_past_employer_timing.csv", ["year", "count"],
+                   [[y, timing[y]] for y in sorted(timing)])
 
     # --- report (NO person-level data) ------------------------------------
     print(f"people docs:            {len(docs)}")
@@ -207,8 +278,12 @@ def main():
     print(f"distinct undergrad colleges: {len(ug)}")
     print(f"distinct grad colleges:      {len(gr)}")
     print(f"distinct prior employers:    {len(emp)}")
+    cov = (past_rows_with_year / past_emp_rows * 100) if past_emp_rows else 0
+    print(f"past-employer rows:      {past_emp_rows}  "
+          f"(with a year: {past_rows_with_year}, {cov:.0f}% coverage)")
+    print(f"distinct past-employer years: {len(timing)}")
     print("wrote:")
-    for p in (p1, p2, p3):
+    for p in (p1, p2, p3, p4):
         print("  ", p)
 
 

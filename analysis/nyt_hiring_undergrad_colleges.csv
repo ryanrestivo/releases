@@ -1,0 +1,287 @@
+name,count
+Yale,28
+Harvard,22
+New York University,20
+Columbia University,18
+"University of California, Berkeley",17
+Northwestern,16
+University of Pennsylvania,14
+Brown University,12
+Cornell University,12
+University of Texas at Austin,11
+University of Maryland,10
+University of Chicago,9
+University of Virginia,9
+Boston University,8
+Duke University,8
+Syracuse University,8
+University of Missouri,8
+Stanford University,7
+Tufts University,7
+"University of California, Los Angeles",7
+University of Kansas,7
+University of Michigan,7
+University of North Carolina,7
+Indiana University,6
+University of Southern California,6
+Wesleyan University,6
+Boston College,5
+Georgetown University,5
+McGill University,5
+Oxford University,5
+Williams College,5
+Amherst College,4
+Barnard College,4
+George Washington University,4
+Howard University,4
+Northwestern University,4
+Oberlin College,4
+Princeton,4
+Princeton University,4
+Temple University,4
+University of Florida,4
+University of Wisconsin-Madison,4
+American University,3
+Arizona State University,3
+Bates College,3
+Binghamton University,3
+Bowdoin College,3
+Brooklyn College,3
+Claremont McKenna College,3
+Dartmouth College,3
+Fordham University,3
+Ithaca College,3
+Kenyon College,3
+Macalester College,3
+Penn State,3
+Pomona College,3
+School of Visual Arts,3
+Vassar College,3
+Bard College,2
+Boston University’s College of Communication,2
+"California Polytechnic State University, San Luis Obispo",2
+Carleton College,2
+Carnegie Mellon University,2
+Colby College,2
+Dickinson College,2
+Elon University,2
+Emerson College,2
+Georgetown University’s School of Foreign Service,2
+Harvard University,2
+Hofstra University,2
+Iowa State University,2
+Johns Hopkins University,2
+Marquette University,2
+Miami University,2
+Middlebury College,2
+Northeastern University,2
+Northwestern University (Medill School of Journalism),2
+Rochester Institute of Technology,2
+Rutgers University,2
+Sarah Lawrence College,2
+Stanford,2
+"University of California, Davis",2
+"University of California, Irvine",2
+"University of California, San Diego",2
+University of Cambridge,2
+University of Georgia,2
+University of Massachusetts Amherst,2
+University of Notre Dame,2
+University of Oregon,2
+University of Richmond,2
+University of Rochester,2
+Unknown,2
+Wake Forest University,2
+Washington University in St. Louis,2
+Wheaton College,2
+Whitman College,2
+Yale University,2
+American University in Cairo,1
+Auburn University,1
+Bard College at Simon's Rock,1
+Baruch College,1
+Baylor University,1
+Belmont University,1
+Beloit College,1
+Bowdoin,1
+Brandeis,1
+Brown University (Modern Culture and Media),1
+"Bryn Mawr College; La Escuela Internacional de Cine y Televisión (San Antonio de los Baños, Cuba)",1
+Cal Poly,1
+Cal State Fullerton,1
+California State University at Long Beach,1
+"California State University, Long Beach",1
+"California State, Northridge",1
+Carleton,1
+Carleton University,1
+Carnegie Mellon,1
+Central China Normal University,1
+Champlain College,1
+Chapman University,1
+"City St George’s, University of London (journalism program)",1
+City University London,1
+Colgate University,1
+"College in Waltham, Mass.",1
+College of William & Mary,1
+College of William and Mary,1
+Colorado State University,1
+Columbia College Chicago,1
+Connecticut College,1
+Cornell,1
+Dartmouth,1
+Dartmouth College (studied history),1
+Davidson College,1
+De La Salle University,1
+"Drake University, Des Moines, IA",1
+Durham University,1
+Eastern Illinois University,1
+Elliott School,1
+Federal University of Rio de Janeiro,1
+Florida A&M University,1
+Florida Gulf Coast University,1
+Fordham,1
+Fort Valley State University,1
+Franklin & Marshall College,1
+Fresno State,1
+George Mason University,1
+Georgetown University (School of Foreign Service),1
+"Georgetown, New York University, American University in Cairo",1
+Goldsmiths University,1
+"Goldsmiths, University of London",1
+Grady College,1
+Grinnell College,1
+Guilford College,1
+Gustavus Adolphus College,1
+Hampshire College,1
+Harvard University; University of Southern California (Annenberg School for Communications and Journalism),1
+Haverford College,1
+"Humboldt State University (now California State Polytechnic University, Humboldt)",1
+Indiana University Bloomington,1
+"Indiana University’s School of Journalism, Bloomington, Ind.",1
+Inter-American University,1
+Iona University,1
+James Madison University,1
+John Cabot University in Rome,1
+Johns Hopkins,1
+Kent University,1
+Lahore University of Management Sciences,1
+Lehigh University,1
+Lipscomb University,1
+Louisiana State University,1
+Loyola University Chicago,1
+Marymount Manhattan College,1
+Mississippi State University,1
+Montclair State University,1
+Muhlenberg College,1
+N.Y.U.,1
+National University of Colombia,1
+New York University; Sciences Po (journalism degrees),1
+Northeastern University’s School of Journalism,1
+Not provided in the press release,1
+Notre Dame,1
+Oberlin,1
+Ohio State,1
+Ohio University,1
+Ohio Wesleyan University,1
+Oxford University (studied history and politics),1
+Pace University,1
+Parsons School of Design,1
+Peck School of the Arts,1
+Peking University,1
+Queens College,1
+"Queens University in Kingston, Ontario",1
+Rensselaer Polytechnic Institute,1
+Rhode Island School of Design,1
+Rhode Island School of Design; Brown University,1
+Rice University,1
+Russell Sage College,1
+Rutgers,1
+S.I. Newhouse School of Public Communications at Syracuse University,1
+SOAS University of London,1
+SUNY Purchase,1
+Sacred Heart University,1
+School for Visual Arts,1
+Sciences Po (Paris),1
+Seoul National University’s College of Engineering,1
+Seton Hall,1
+Shanghai International Studies University,1
+Skidmore College,1
+Smith College,1
+Spelman College,1
+St. John’s College,1
+St. John’s University,1
+"St. Xavier’s College, Mumbai",1
+State University of New York at Binghamton,1
+Stony Brook University,1
+Syracuse University (Newhouse School),1
+The College of New Jersey,1
+The College of William and Mary,1
+The College of Wooster,1
+The George Washington University,1
+The New School,1
+The Ohio State University,1
+The University of Texas at Austin,1
+"Trinity College in Hartford, Conn.",1
+Tulane,1
+Tulane University,1
+Undisclosed,1
+Universidad de Edimburgo,1
+Universitat Pompeu Fabra,1
+University College Dublin,1
+University of Alabama,1
+University of Arizona,1
+University of Arkansas,1
+University of Bristol,1
+University of Central Florida,1
+University of Cincinnati,1
+University of Colorado Boulder,1
+University of Connecticut,1
+University of Delaware,1
+University of Hawaii,1
+University of Illinois,1
+University of Iowa,1
+University of Johannesburg,1
+University of Leeds,1
+University of Manchester,1
+University of Massachusetts Amherst (Commonwealth Honors College),1
+University of Melbourne,1
+University of Miami,1
+University of Michigan (studied film),1
+University of Minnesota,1
+University of Mississippi,1
+University of Missouri (journalism school),1
+University of Missouri-Columbia,1
+University of Montana,1
+University of Montana-Missoula,1
+"University of Nebraska, Lincoln",1
+University of Nebraska-Lincoln,1
+University of New South Wales,1
+University of Newcastle in England,1
+University of North Carolina-Asheville,1
+University of North Texas,1
+University of Pennsylvania (studied English and journalism),1
+University of Pittsburgh,1
+University of Rhode Island,1
+University of San Francisco,1
+University of South Carolina,1
+University of Sydney,1
+University of Tampa,1
+University of Texas Pan-American,1
+University of Texas at Arlington,1
+University of Texas at Dallas,1
+University of Texas at El Paso,1
+University of Toronto,1
+"University of West England, Bristol",1
+University of Western Ontario,1
+"University of Wisconsin, Madison",1
+University of York,1
+Vanderbilt University,1
+Villanova University,1
+Virginia Tech,1
+Washington University,1
+Webster University,1
+Wellesley College,1
+Western Kentucky University,1
+Wichita State University,1
+Xavier University – Ateneo de Cagayan,1
+"Xi’an International University, China",1

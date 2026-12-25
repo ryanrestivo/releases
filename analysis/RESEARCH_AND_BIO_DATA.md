@@ -125,13 +125,16 @@ University 8 · Duke 8. (286 distinct schools.)
 
 ### Graduate schools — Columbia is king again (full list: `nyt_hiring_grad_colleges.csv`)
 
-**Columbia, across every spelling it appears under (Columbia University /
-Columbia Journalism School / Columbia / … Graduate School of Journalism), is
-106 of 363 = 29.2%** — the single largest graduate feeder by a wide margin,
-independently confirming Nieman's finding from a different dataset. Then: NYU
-12, UC Berkeley 11, Northwestern 6, American University 5, LSE 5, Oxford 5.
-(191 distinct schools; the CSV keeps each spelling as extracted — the rollup
-is this doc's arithmetic, not the CSV's.)
+**Columbia University is the single largest graduate feeder by a wide
+margin — 82 of 363 in the cleaned CSV** (the main spellings folded; see
+"Data cleaning" in §4), independently confirming Nieman's finding from a
+different dataset. Counting **every** Columbia-related spelling — including
+the long tail the CSV keeps separate — it is **106 of 363 = 29.2%**. Then:
+NYU 12, UC Berkeley 11, University of Oxford 9, Northwestern 6, American
+University 5, LSE 5, Stanford 5. (186 distinct schools after the fold. The
+long-tail Columbia spellings — "Columbia Graduate School of Journalism",
+"Columbia University's Graduate School of Journalism", two composites that
+join Columbia to a second school — are kept separate, not force-folded.)
 
 ### Prior outlets — where they came from (full list: `nyt_hiring_prior_employers.csv`)
 
@@ -145,6 +148,20 @@ mobility" claim: the prior-employer list is exactly metro papers (WaPo, Globe,
 LA Times), wires (AP, Reuters), and digital-native outlets (BuzzFeed News,
 Vox, Quartz) — consistent with the claim, though the claim's attribution to
 Tow Center / Reuters Institute researchers is not in the sources we read.
+
+### When the past employers are important (full list: `nyt_hiring_past_employer_timing.csv`)
+
+The work-experience date fields are messy (word-based ranges, "Not
+specified"), so this is a **best-effort, low-coverage signal**: of 3,340
+past-employer (non-NYT) rows, only **227 (7%) yield a 4-digit year**. Those
+227 span 38 years and cluster hard in the recent past — **2019 is the peak
+(42)**, then 2015 (24), 2018 (17), 2014 (15), 2016 (14), 2017 (13); 2008–2023
+dominates and the pre-2000 years are sparse (1–3 each). Read honestly: where
+the dates *do* resolve, past-employer stints are a **2010s–early-2020s**
+phenomenon — mid-career hires leaving metro papers / wires / digital outlets
+in that window, not people whose last job was decades ago. The 7% coverage
+makes the shape indicative, not a census; it is reported as a signal, and the
+coverage is stated wherever the number is used.
 
 ### Comparison to the research — honest about the differences
 
@@ -164,10 +181,12 @@ Tow Center / Reuters Institute researchers is not in the sources we read.
 | File | Columns | Rows |
 |---|---|---|
 | `analysis/nyt_hiring_undergrad_colleges.csv` | name, count | 286 |
-| `analysis/nyt_hiring_grad_colleges.csv` | name, count | 191 |
+| `analysis/nyt_hiring_grad_colleges.csv` | name, count | 186 |
 | `analysis/nyt_hiring_prior_employers.csv` | name, count | 1,577 |
+| `analysis/nyt_hiring_past_employer_timing.csv` | year, count | 38 |
 
-Every row is `school/employer, number-of-people`. Reproduce with:
+Every row is a count — `school/employer, number-of-people` for the three
+breakdown CSVs, `year, number-of-stints` for the timing CSV. Reproduce with:
 
 ```
 python3 analysis/build_hiring_pipelines.py [PEOPLE_DUMP] [OUT_DIR]
@@ -190,11 +209,23 @@ it belongs in a private artifact, not this repo.
 - **De-dup key** is a normalized person-name; same-name people and spelling
   drift can merge or split (same limitation as the pipeline's
   backfill-biodata). Counts are per person, not per doc.
-- **College strings are kept as extracted** (trimmed only). Placeholders
-  ("Not specified", "N/A", …) are excluded from the school CSVs and their
-  counts reported by the script. Near-duplicate outlets are **not** merged
-  (Bloomberg / Bloomberg News, BuzzFeed / BuzzFeed News stay separate) —
-  merging them would be a judgment call, so it is named here instead.
+- **College strings are trimmed, then run through a documented, conservative,
+  EXACT-MATCH canonicalisation map** (the builder's `SCHOOL_CANON`): the main
+  Columbia spellings fold to "Columbia University", "Oxford University" to
+  "University of Oxford". Exact-match only — a "Columbia College Chicago",
+  "University of British Columbia", or "University of Missouri-Columbia" is a
+  *different institution* and is correctly NOT folded, and composite strings
+  that join two schools ("Oxford, Harvard") are left as extracted. The
+  long-tail Columbia spellings (18 rows) stay separate rather than be
+  force-folded. Placeholders ("Not specified", "N/A", …) are excluded from the
+  school CSVs and their counts reported by the script. Near-duplicate
+  *employers* are **not** merged (Bloomberg / Bloomberg News, BuzzFeed /
+  BuzzFeed News stay separate) — that is a corporate-structure judgment,
+  named for Ryan, not forced here.
+- **Past-employer timing is a low-coverage best-effort signal** (7% of
+  past-employer rows yield a year; the date fields are messy word-based
+  ranges). It is reported as a signal, not a census, and the coverage is
+  stated wherever the number is used.
 - **Ivy concentration** uses a documented token match over the undergrad
   strings (Yale, Harvard, Cornell, Princeton, Brown University, Dartmouth,
   Columbia, University of Pennsylvania); "Penn State" correctly does not

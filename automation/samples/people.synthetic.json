@@ -1,0 +1,14 @@
+{
+ "release": "https://www.nytco.com/press/example-announcement/",
+ "person": "Jordan Rivera",
+ "announced role": "deputy editor",
+ "undergraduate degree": "BA Communications",
+ "undergraduate college": "Example University",
+ "graduate degree": null,
+ "graduate college": null,
+ "work experience": [
+  {"company": "Example Press", "role": "reporter", "dates": "2018-2023"},
+  {"company": "Example Magazine", "role": "freelance writer", "dates": "2015-2018"}
+ ],
+ "is_staff_announcement": true
+}
